@@ -6,7 +6,7 @@ let selIdx = -1, penMode = false, dragging = false, curPath = null, offX = 0, of
 bgFiles.forEach((src, i) => {
   const img = new Image();
   img.onload = () => { bgImgs[i] = img; if (i === pg) applyBgSize(); };
-  img.src = src + '?v=31';
+  img.src = src + '?v=32';
 });
 
 function applyBgSize() {
@@ -29,29 +29,31 @@ function draw() {
     if (it.angle) ctx.rotate((it.angle * Math.PI) / 180);
 
     if (it.type === 'mic') {
-      const s = it.size || 20;
-      const r = s * 0.45;
+      const s = it.size || 20, r = s * 0.45;
       ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
-      // ⚪︎（円）
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
-      // ↑（貫通する矢印の軸）
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, s * 0.9); ctx.lineTo(0, -s * 0.9); ctx.stroke();
-      // 矢印の先端
       ctx.beginPath(); ctx.moveTo(-r * 0.65, -s * 0.55); ctx.lineTo(0, -s * 0.95); ctx.lineTo(r * 0.65, -s * 0.55); ctx.stroke();
+      if (i === selIdx) { ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2; ctx.strokeRect(-22, -22, 44, 44); }
     } else if (it.type === 'stamp') {
       ctx.font = `bold ${it.size || 16}px sans-serif`;
       ctx.fillStyle = it.color; ctx.fillRect(-28, -16, 56, 32);
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.text, 0, 0);
+      if (i === selIdx) { ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2; ctx.strokeRect(-32, -20, 64, 40); }
     } else {
-      ctx.font = `bold ${it.size || 18}px sans-serif`;
+      const sz = it.size || 18;
+      ctx.font = `bold ${sz}px sans-serif`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      it.text.split('\n').forEach((ln, li) => {
+      ctx.fillStyle = it.color || '#000';
+      const lines = it.text.split('\n');
+      let maxW = 20;
+      lines.forEach((ln, li) => {
         const w = ctx.measureText(ln).width;
-        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(-2, li * (it.size + 4) - 2, w + 4, it.size + 4);
-        ctx.fillStyle = it.color || '#000'; ctx.fillText(ln, 0, li * (it.size + 4));
+        if (w > maxW) maxW = w;
+        ctx.fillText(ln, 0, li * (sz + 4));
       });
+      if (i === selIdx) { ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.5; ctx.strokeRect(-4, -4, maxW + 8, lines.length * (sz + 4) + 6); }
     }
-    if (i === selIdx) { ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2; ctx.strokeRect(-32, -22, 64, 44); }
     ctx.restore();
   });
 }
@@ -67,7 +69,12 @@ c.addEventListener('pointerdown', e => {
   if (penMode) { dragging = true; curPath = [p]; cur.paths.push(curPath); draw(); return; }
   selIdx = -1;
   for (let i = cur.items.length - 1; i >= 0; i--) {
-    if (Math.abs(p.x - cur.items[i].x) < 55 && Math.abs(p.y - cur.items[i].y) < 35) { selIdx = i; dragging = true; offX = p.x - cur.items[i].x; offY = p.y - cur.items[i].y; break; }
+    const it = cur.items[i];
+    const hitW = it.type === 'text' ? 140 : 50;
+    const hitH = it.type === 'text' ? 50 : 35;
+    if (p.x >= it.x - 35 && p.x <= it.x + hitW && p.y >= it.y - 25 && p.y <= it.y + hitH) {
+      selIdx = i; dragging = true; offX = p.x - it.x; offY = p.y - it.y; break;
+    }
   }
   draw();
 });
@@ -78,14 +85,15 @@ c.addEventListener('pointermove', e => {
 });
 window.addEventListener('pointerup', () => { dragging = false; curPath = null; });
 
-function addText() { const t = prompt('入力文字（改行は \\n ）:', '1ch Vo'); if (t) { pages[pg].items.push({ type: 'text', text: t.replace(/\\n/g, '\n'), x: 200, y: 200, size: 18, angle: 0, color: '#000' }); selIdx = pages[pg].items.length - 1; draw(); } }
+function addText() { const t = prompt('入力文字（改行は \\n ）:', '1ch Vo'); if (t) { pages[pg].items.push({ type: 'text', text: t.replace(/\\n/g, '\n'), x: 200, y: 200, size: 16, angle: 0, color: '#000' }); selIdx = pages[pg].items.length - 1; draw(); } }
 function editSelText() { if (selIdx >= 0 && pages[pg].items[selIdx].text) { const t = prompt('文字を修正:', pages[pg].items[selIdx].text); if (t !== null) { pages[pg].items[selIdx].text = t; draw(); } } }
+function setSelColor(col) { if (selIdx >= 0 && pages[pg].items[selIdx].type === 'text') { pages[pg].items[selIdx].color = col; draw(); } }
 function addMic() { pages[pg].items.push({ type: 'mic', x: 350, y: 300, size: 22, angle: 0 }); selIdx = pages[pg].items.length - 1; draw(); }
 function addStamp(text, color) { pages[pg].items.push({ type: 'stamp', text, color, x: 350, y: 300, size: 16, angle: 0 }); selIdx = pages[pg].items.length - 1; draw(); }
 function togglePen() { penMode = !penMode; document.getElementById('penBtn').classList.toggle('active', penMode); }
 function moveSel(dx, dy) { if (selIdx >= 0) { pages[pg].items[selIdx].x += dx; pages[pg].items[selIdx].y += dy; draw(); } }
 function rotateSel(deg) { if (selIdx >= 0) { pages[pg].items[selIdx].angle = ((pages[pg].items[selIdx].angle || 0) + deg) % 360; draw(); } }
-function resizeSel(d) { if (selIdx >= 0) { pages[pg].items[selIdx].size = Math.max(10, (pages[pg].items[selIdx].size || 18) + d); draw(); } }
+function resizeSel(d) { if (selIdx >= 0) { pages[pg].items[selIdx].size = Math.max(10, (pages[pg].items[selIdx].size || 16) + d); draw(); } }
 function delSelected() { const cur = pages[pg]; if (selIdx >= 0) { cur.items.splice(selIdx, 1); selIdx = -1; draw(); } else if (cur.paths.length) { cur.paths.pop(); draw(); } }
 function resetAll() { if (confirm('書き込みをすべて消去しますか？')) { pages[pg] = { items: [], paths: [] }; selIdx = -1; draw(); } }
 
@@ -102,3 +110,4 @@ document.getElementById('jsonIn').onchange = e => {
 };
 function savePNG() { selIdx = -1; draw(); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `PA_page${pg + 1}.png`; a.click(); }
 draw();
+
