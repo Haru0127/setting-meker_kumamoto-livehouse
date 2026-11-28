@@ -3,7 +3,7 @@ const c = document.getElementById('c'), ctx = c.getContext('2d');
 // ★ ここでライブハウス別のフォーマットを登録・追加できます
 const venues = [
   { id: 'venue1', name: 'NAVARO', files: ['page1.png'] },
-  { id: 'venue2', name: 'Django', files: ['venue2_p1.png', 'venue2_p2.png'] },
+  { id: 'venue2', name: 'Django', files: ['Django_p1.png', 'Django_p2.png'] },
   { id: 'venue3', name: 'B.9', files: ['venue3_p1.png', 'venue3_p2.png'] },
   
 ];
