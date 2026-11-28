@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>PA表 & セッティング図メーカー</title>
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 
@@ -21,6 +21,7 @@
 <div class="bar">
   <button class="blue" onclick="addText()">＋文字</button>
   <button id="penBtn" onclick="togglePen()">✏️ペン</button>
+  <button onclick="addMic()">🎙マイク記号</button>
   <button onclick="addStamp('Vo','#ef4444')">🎤Vo</button>
   <button onclick="addStamp('Gt1','#3b82f6')">🎸Gt1</button>
   <button onclick="addStamp('Gt2','#06b6d4')">🎸Gt2</button>
@@ -43,15 +44,17 @@
     <button onclick="moveSel(0,3)">↓</button>
     <button onclick="moveSel(-3,0)">←</button>
     <button onclick="moveSel(3,0)">→</button>
+    <button onclick="rotateSel(45)">↻回転</button>
   </div>
   <div style="display:flex;gap:4px;">
-    <button onclick="resizeSel(-2)">文字小</button>
-    <button onclick="resizeSel(2)">文字大</button>
-    <button onclick="editSelText()">✏️文字修正</button>
-    <button onclick="resetAll()">🔄 リセット</button>
+    <button onclick="resizeSel(-2)">小</button>
+    <button onclick="resizeSel(2)">大</button>
+    <button onclick="editSelText()">✏️修正</button>
+    <button onclick="resetAll()">🔄リセット</button>
   </div>
 </footer>
 
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>
+
