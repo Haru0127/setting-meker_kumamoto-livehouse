@@ -1,13 +1,47 @@
 const c = document.getElementById('c'), ctx = c.getContext('2d');
-const bgFiles = ['page1.png', 'page2.png'];
+
+// ★ ここでライブハウス別のフォーマットを登録・追加できます
+const venues = [
+  { id: 'venue1', name: 'ライブハウスA（標準）', files: ['page1.png', 'page2.png'] },
+  { id: 'venue2', name: 'ライブハウスB', files: ['venue2_p1.png', 'venue2_p2.png'] },
+  { id: 'venue3', name: 'ライブハウスC', files: ['venue3_p1.png', 'venue3_p2.png'] },
+  { id: 'blank',  name: '白紙フォーマット', files: [] }
+];
+
+let currentVenueId = venues.id;
 let pages = [{ items: [], paths: [] }, { items: [], paths: [] }], pg = 0, bgImgs = [null, null];
 let selIdx = -1, penMode = false, dragging = false, curPath = null, offX = 0, offY = 0;
 
-bgFiles.forEach((src, i) => {
-  const img = new Image();
-  img.onload = () => { bgImgs[i] = img; if (i === pg) applyBgSize(); };
-  img.src = src + '?v=32';
+// プルダウン初期化
+const venueSelect = document.getElementById('venueSelect');
+venues.forEach(v => {
+  const opt = document.createElement('option');
+  opt.value = v.id;
+  opt.textContent = v.name;
+  venueSelect.appendChild(opt);
 });
+
+function loadVenueImages(venueId) {
+  currentVenueId = venueId;
+  venueSelect.value = venueId;
+  bgImgs = [null, null];
+  const v = venues.find(item => item.id === venueId) || venues;
+  if (v.files && v.files.length > 0) {
+    v.files.forEach((src, i) => {
+      const img = new Image();
+      img.onload = () => { bgImgs[i] = img; if (i === pg) applyBgSize(); };
+      img.onerror = () => { if (i === pg) applyBgSize(); };
+      img.src = src + '?v=40';
+    });
+  } else {
+    applyBgSize();
+  }
+}
+
+function changeVenue(venueId) {
+  selIdx = -1;
+  loadVenueImages(venueId);
+}
 
 function applyBgSize() {
   const img = bgImgs[pg];
@@ -70,8 +104,7 @@ c.addEventListener('pointerdown', e => {
   selIdx = -1;
   for (let i = cur.items.length - 1; i >= 0; i--) {
     const it = cur.items[i];
-    const hitW = it.type === 'text' ? 140 : 50;
-    const hitH = it.type === 'text' ? 50 : 35;
+    const hitW = it.type === 'text' ? 140 : 50, hitH = it.type === 'text' ? 50 : 35;
     if (p.x >= it.x - 35 && p.x <= it.x + hitW && p.y >= it.y - 25 && p.y <= it.y + hitH) {
       selIdx = i; dragging = true; offX = p.x - it.x; offY = p.y - it.y; break;
     }
@@ -98,40 +131,41 @@ function delSelected() { const cur = pages[pg]; if (selIdx >= 0) { cur.items.spl
 function resetAll() { if (confirm('書き込みをすべて消去しますか？')) { pages[pg] = { items: [], paths: [] }; selIdx = -1; draw(); } }
 
 function saveJSON() {
+  const jsonStr = JSON.stringify({ version: 2, venueId: currentVenueId, pages: pages });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ pages })], { type: 'application/json' }));
-  a.download = `PA_data_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  a.href = URL.createObjectURL(new Blob([jsonStr], { type: 'application/json' }));
+  a.download = `PA_${currentVenueId}_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
-document.getElementById('jsonIn').onchange = e => {
-  const f = e.target.files.item(0);
+
+function loadJSONFile(input) {
+  const f = input.files && input.files.item(0);
   if (!f) return;
   const r = new FileReader();
-  r.onload = ev => {
+  r.onload = function(ev) {
     try {
       const d = JSON.parse(ev.target.result);
       if (d && Array.isArray(d.pages)) {
         pages = d.pages;
         selIdx = -1;
-        applyBgSize();
-        alert('データを復元しました！');
+        loadVenueImages(d.venueId || venues.id);
+        alert('データを復元しました！（' + f.name + '）');
       } else {
         alert('データ形式が正しくありません。');
       }
-    } catch (err) {
-      alert('ファイルの読み込みに失敗しました: ' + err.message);
-    }
+    } catch (err) { alert('JSON解析エラー：' + err.message); }
+    input.value = '';
   };
-  r.readAsText(f);
-  e.target.value = '';
-};
-
-function savePNG() {
-  selIdx = -1;
-  draw();
-  const a = document.createElement('a');
-  a.href = c.toDataURL('image/png');
-  a.download = `PA_page${pg + 1}.png`;
-  a.click();
+  r.readAsText(f, 'UTF-8');
 }
 
-draw();
+function savePNG() {
+  selIdx = -1; draw();
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = `PA_${currentVenueId}_p${pg + 1}.png`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+loadVenueImages(currentVenueId);
+
