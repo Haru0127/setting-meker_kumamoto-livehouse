@@ -103,11 +103,35 @@ function saveJSON() {
   a.download = `PA_data_${new Date().toISOString().slice(0,10)}.json`; a.click();
 }
 document.getElementById('jsonIn').onchange = e => {
-  const f = e.target.files; if (!f) return;
+  const f = e.target.files.item(0);
+  if (!f) return;
   const r = new FileReader();
-  r.onload = ev => { const d = JSON.parse(ev.target.result); if (d.pages) { pages = d.pages; selIdx = -1; draw(); alert('データを復元しました！'); } };
-  r.readAsText(f); e.target.value = '';
+  r.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d && Array.isArray(d.pages)) {
+        pages = d.pages;
+        selIdx = -1;
+        applyBgSize();
+        alert('データを復元しました！');
+      } else {
+        alert('データ形式が正しくありません。');
+      }
+    } catch (err) {
+      alert('ファイルの読み込みに失敗しました: ' + err.message);
+    }
+  };
+  r.readAsText(f);
+  e.target.value = '';
 };
-function savePNG() { selIdx = -1; draw(); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `PA_page${pg + 1}.png`; a.click(); }
-draw();
 
+function savePNG() {
+  selIdx = -1;
+  draw();
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = `PA_page${pg + 1}.png`;
+  a.click();
+}
+
+draw();
