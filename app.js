@@ -205,6 +205,7 @@ function savePNG() {
   a.download = `PA_${currentVenueId}_p${pg + 1}.png`;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
+applyBgSize(true);
 
 loadVenueImages(currentVenueId);
 
