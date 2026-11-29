@@ -207,5 +207,3 @@ function savePNG() {
 }
 applyBgSize(true);
 
-loadVenueImages(currentVenueId);
-
