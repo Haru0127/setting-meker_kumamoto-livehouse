@@ -12,12 +12,18 @@ let currentVenueId = venues.id;
 let pages = [{ items: [], paths: [] }, { items: [], paths: [] }], pg = 0, bgImgs = [null, null];
 let selIdx = -1, penMode = false, dragging = false, curPath = null, offX = 0, offY = 0;
 
-// プルダウン初期化
+// プルダウン初期化（先頭に「ライブハウス選択」を追加）
 const venueSelect = document.getElementById('venueSelect');
+const defaultOpt = document.createElement('option');
+defaultOpt.value = '';
+defaultOpt.textContent = 'ライブハウス選択';
+defaultOpt.disabled = true;
+defaultOpt.selected = true;
+venueSelect.appendChild(defaultOpt);
+
 venues.forEach(v => {
   const opt = document.createElement('option');
-  opt.value = v.id;
-  opt.textContent = v.name;
+  opt.value = v.id; opt.textContent = v.name;
   venueSelect.appendChild(opt);
 });
 
@@ -25,23 +31,20 @@ function loadVenueImages(venueId) {
   currentVenueId = venueId;
   venueSelect.value = venueId;
   bgImgs = [null, null];
-  const v = venues.find(item => item.id === venueId) || venues;
-  if (v.files && v.files.length > 0) {
+  const v = venues.find(item => item.id === venueId);
+  if (v && v.files && v.files.length > 0) {
     v.files.forEach((src, i) => {
       const img = new Image();
-      img.onload = () => { bgImgs[i] = img; if (i === pg) applyBgSize(); };
-      img.onerror = () => { if (i === pg) applyBgSize(); };
-      img.src = src + '?v=40';
+      img.onload = () => { bgImgs[i] = img; if (i === pg) applyBgSize(true); };
+      img.onerror = () => { if (i === pg) applyBgSize(true); };
+      img.src = src + '?v=42';
     });
   } else {
-    applyBgSize();
+    applyBgSize(true);
   }
 }
 
-function changeVenue(venueId) {
-  selIdx = -1;
-  loadVenueImages(venueId);
-}
+function changeVenue(venueId) { selIdx = -1; loadVenueImages(venueId); }
 
 function applyBgSize() {
   const img = bgImgs[pg];
